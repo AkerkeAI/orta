@@ -375,10 +375,12 @@ class _SignInPageState extends State<_SignInPage> {
       final auth = Supabase.instance.client.auth;
       if (_register) {
         if (widget.product == 'personal') {
-          await auth.signUp(email: _email.text.trim(), password: _password.text,
+          final response = await auth.signUp(email: _email.text.trim(), password: _password.text,
             emailRedirectTo: kIsWeb ? Uri.base.origin : _ortaAuthRedirectUri,
-            data: {'full_name': _name.text.trim(), 'app_mode': 'personal', 'interface_language': _interfaceLanguage.code});
-          if (mounted) setState(() => _message = _strings.text('checkEmail'));
+            data: {'app_mode': 'personal', 'interface_language': _interfaceLanguage.code});
+          if (mounted && response.session == null) {
+            setState(() => _message = _strings.text('personalConfirmationRequired'));
+          }
           return;
         }
         await auth.signUp(
@@ -493,7 +495,7 @@ class _SignInPageState extends State<_SignInPage> {
                       },
                     ),
                     const SizedBox(height: 12),
-                    if (_register) ...[
+                    if (_register && widget.product == 'academy') ...[
                       TextField(
                         controller: _name,
                         decoration: InputDecoration(
@@ -559,7 +561,7 @@ class _SignInPageState extends State<_SignInPage> {
                             ? _strings.text('switchToSignIn')
                             : widget.product == 'academy'
                                 ? 'New Academy student? Register with invitation code'
-                                : _strings.text('switchToCreate'),
+                                : _strings.text('switchToCreatePersonal'),
                       ),
                     ),
                     if (!_register) TextButton(onPressed: _busy ? null : _resetPassword, child: const Text('Forgot password?')),
